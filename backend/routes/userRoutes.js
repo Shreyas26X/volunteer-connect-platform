@@ -113,20 +113,15 @@ router.post('/login', async (req, res) => {
 // GET /api/users/profile (Fetch current user's full profile)
 // ----------------------------------------------------------------
 // This route is necessary for the client's AuthContext to rehydrate the full user object
-router.get('/profile', auth, async (req, res) => { 
-    try {
-        // req.user contains {id, email} from the token payload
-        const user = await User.findById(req.user.id).select('-password'); 
+const express = require("express");
+const router = express.Router();
 
-        if (!user) return res.status(404).json({ msg: 'User not found' });
-        
-        res.json(user);
-    } catch (err) {
-        console.error('Profile fetch error:', err.message);
+const { getUserProfile } = require("../controllers/userController");
+const auth = require("../middleware/auth");
 
-        res.status(500).send('Server Error');
-    }
-});
+router.get('/profile', auth, getUserProfile);
+
+module.exports = router;
 
 
 // ----------------------------------------------------------------
