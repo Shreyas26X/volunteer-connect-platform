@@ -42,7 +42,7 @@ app.use(cors({
 app.use(passport.initialize());
 app.use(passport.session());
 
-// ... (Rest of your Passport strategy code remains the same) ...
+/*// ... (Rest of your Passport strategy code remains the same) ...
 passport.use(new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID,
   clientSecret: process.env.GOOGLE_CLIENT_SECRET,
@@ -64,7 +64,7 @@ passport.use(new GoogleStrategy({
   } catch (err) {
     done(err, null);
   }
-}));
+}));*/
 
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
@@ -93,7 +93,7 @@ if (process.env.NODE_ENV === 'production') {
     });
 }
 
-// ... (Passport Routes remain the same) ...
+/*// ... (Passport Routes remain the same) ...
 app.get('/auth/google',
   passport.authenticate('google', { scope: ['profile', 'email'] })
 );
@@ -110,7 +110,7 @@ app.get('/auth/google/callback',
     // Ensure this redirects to localhost:3000 in development
     res.redirect(`http://localhost:3000/social-login-success?token=${token}`);
   }
-);
+);*/
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
