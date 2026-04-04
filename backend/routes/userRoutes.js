@@ -113,7 +113,6 @@ router.post('/login', async (req, res) => {
 // GET /api/users/profile (Fetch current user's full profile)
 // ----------------------------------------------------------------
 // This route is necessary for the client's AuthContext to rehydrate the full user object
-const express = require("express");
 const router = express.Router();
 
 const { getUserProfile } = require("../controllers/userController");
