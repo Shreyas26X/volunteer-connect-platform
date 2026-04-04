@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
-const jwt = require('jsonwebtoken'); 
+const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
-const auth = require('../middleware/auth'); 
+const auth = require('../middleware/auth');
+const { getUserProfile } = require("../controllers/userController");
 
 const generateToken = (user) => {
     return jwt.sign(
@@ -13,118 +14,155 @@ const generateToken = (user) => {
     );
 };
 
-
 // ----------------------------------------------------------------
-// POST /api/users/google-login (Client-side ID Token verification)
+// POST /api/users/google-login
 // ----------------------------------------------------------------
 router.post('/google-login', async (req, res) => {
     const { token: idToken } = req.body;
-    const CLIENT_ID = process.env.GOOGLE_CLIENT_ID; 
+    const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
     const client = new OAuth2Client(CLIENT_ID);
-    
+
     try {
-        if (!idToken) return res.status(400).json({ msg: 'Google ID Token is missing.' });
+        if (!idToken) {
+            return res.status(400).json({ msg: 'Google ID Token is missing.' });
+        }
 
         const ticket = await client.verifyIdToken({
             idToken,
             audience: CLIENT_ID,
         });
+
         const payload = ticket.getPayload();
         const { email, name } = payload;
-        
+
         let user = await User.findOne({ email });
         if (!user) {
             user = new User({ name, email, role: 'volunteer' });
-            await user.save(); 
+            await user.save();
         }
 
         const token = generateToken(user);
-        res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role, ngoName: user.ngoName } });
+
+        return res.json({
+            token,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                ngoName: user.ngoName
+            }
+        });
 
     } catch (err) {
-        console.error('Google Login processing error:', err.message);
-
-        res.status(500).json({ msg: 'Server Error during Google login processing.', error: err.message });
+        console.error('Google Login error:', err.message);
+        return res.status(500).json({
+            msg: 'Server Error during Google login',
+            error: err.message
+        });
     }
 });
 
-
 // ----------------------------------------------------------------
-// POST /api/users/register (Local User Registration)
+// POST /api/users/register
 // ----------------------------------------------------------------
 router.post('/register', async (req, res) => {
     const { name, email, password, role, ngoName } = req.body;
 
     try {
-        if (!name || !email || !password) return res.status(400).json({ msg: 'Please enter all required fields: name, email, and password.' });
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                msg: 'Name, email, and password are required'
+            });
+        }
 
         let user = await User.findOne({ email });
-        if (user) return res.status(400).json({ msg: 'User already exists' });
-        
+        if (user) {
+            return res.status(400).json({ msg: 'User already exists' });
+        }
+
         user = new User({
-            name, email, password, 
+            name,
+            email,
+            password,
             role: role || 'volunteer',
-            ...(role === 'ngo' && { ngoName }) 
+            ...(role === 'ngo' && { ngoName })
         });
+
         await user.save();
 
         const token = generateToken(user);
-        res.status(201).json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role, ngoName: user.ngoName } });
+
+        return res.status(201).json({
+            token,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                ngoName: user.ngoName
+            }
+        });
 
     } catch (err) {
         console.error('Registration error:', err.message);
-
-        res.status(500).json({ msg: 'Server Error during registration.', error: err.message });
+        return res.status(500).json({
+            msg: 'Server Error during registration'
+        });
     }
 });
 
 // ----------------------------------------------------------------
-// POST /api/users/login (Local User Login)
+// POST /api/users/login
 // ----------------------------------------------------------------
 router.post('/login', async (req, res) => {
     const { email, password } = req.body;
 
     try {
         if (!email || !password) {
-            return res.status(400).json({ msg: 'Please enter all fields: email and password.' });
+            return res.status(400).json({
+                msg: 'Email and password are required'
+            });
         }
 
         const user = await User.findOne({ email });
         if (!user) {
-            return res.status(400).json({ msg: 'Invalid Credentials' });
+            return res.status(400).json({ msg: 'Invalid credentials' });
         }
 
         const isMatch = await user.matchPassword(password);
         if (!isMatch) {
-            return res.status(400).json({ msg: 'Invalid Credentials' });
+            return res.status(400).json({ msg: 'Invalid credentials' });
         }
 
         const token = generateToken(user);
-        res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role, ngoName: user.ngoName } });
+
+        return res.json({
+            token,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                ngoName: user.ngoName
+            }
+        });
 
     } catch (err) {
         console.error('Login error:', err.message);
-
-        res.status(500).json({ msg: 'Server Error during login.', error: err.message });
+        return res.status(500).json({
+            msg: 'Server Error during login'
+        });
     }
 });
 
 // ----------------------------------------------------------------
-// GET /api/users/profile (Fetch current user's full profile)
+// GET /api/users/profile
 // ----------------------------------------------------------------
-// This route is necessary for the client's AuthContext to rehydrate the full user object
-const router = express.Router();
-
-const { getUserProfile } = require("../controllers/userController");
-const auth = require("../middleware/auth");
-
 router.get('/profile', auth, getUserProfile);
 
-module.exports = router;
-
-
 // ----------------------------------------------------------------
-// PUT /api/users/profile (Update Name and/or NGO Name)
+// PUT /api/users/profile
 // ----------------------------------------------------------------
 router.put('/profile', auth, async (req, res) => {
     const { name, ngoName } = req.body;
@@ -133,13 +171,19 @@ router.put('/profile', auth, async (req, res) => {
     if (name) updateFields.name = name;
 
     if (req.user.role === 'ngo') {
-        if (!ngoName) return res.status(400).json({ msg: 'Organization Name is required for NGO accounts.' });
+        if (!ngoName) {
+            return res.status(400).json({
+                msg: 'NGO name is required for NGO accounts'
+            });
+        }
         updateFields.ngoName = ngoName;
     }
 
     try {
         if (Object.keys(updateFields).length === 0) {
-            return res.status(400).json({ msg: 'No valid fields provided for update.' });
+            return res.status(400).json({
+                msg: 'No valid fields provided'
+            });
         }
 
         const user = await User.findByIdAndUpdate(
@@ -148,21 +192,24 @@ router.put('/profile', auth, async (req, res) => {
             { new: true, runValidators: true, select: '-password' }
         );
 
-        if (!user) return res.status(404).json({ msg: 'User not found.' });
-        
-        res.json({ 
-            name: user.name, 
-            email: user.email, 
+        if (!user) {
+            return res.status(404).json({ msg: 'User not found' });
+        }
+
+        return res.json({
+            name: user.name,
+            email: user.email,
             ngoName: user.ngoName,
             role: user.role,
-            msg: 'Profile updated successfully.' 
+            msg: 'Profile updated successfully'
         });
+
     } catch (err) {
-        console.error('Profile update error:', err.message);
-        if (err.name === 'ValidationError') return res.status(400).json({ msg: err.message });
-        res.status(500).json({ msg: 'Server Error during profile update.' });
+        console.error('Update error:', err.message);
+        return res.status(500).json({
+            msg: 'Server Error during profile update'
+        });
     }
 });
-
 
 module.exports = router;
