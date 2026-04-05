@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom font import */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
+
+/* CSS Variables for custom color scheme (used in Tailwind config extension) */
+:root {
+    --color-primary: #007bff;
+    --color-secondary: #FF6B00;
+    --color-text: #1a1a1a;
+    --color-text-light: #555;
+    --color-background: #f4f7f9;
+    --color-card-bg: #ffffff;
+    --color-shadow: rgba(0, 0, 0, 0.1);
+    --color-success: #28a745;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    min-height: 100%;
+    height: auto;
+    overflow-x: hidden;
+}
+
+/* Base body styles */
+body {
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-text);
+    line-height: 1.6;
+}
+
+a {
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+/* Custom utility definitions (like .btn-vibrant or .container-fluid) should be removed 
+   as they were replaced by Tailwind classes in your React components. */
