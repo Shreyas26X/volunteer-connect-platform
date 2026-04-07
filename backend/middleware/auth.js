@@ -1,26 +1,33 @@
-const jwt = require('jsonwebtoken');
+const jwt = require("jsonwebtoken");
 
 module.exports = function (req, res, next) {
-    let token = req.header('Authorization');
+  // Get token from header
+  const authHeader = req.header("Authorization");
 
-    if (token && token.startsWith('Bearer ')) {
-        token = token.substring(7);
-    } else {
-        token = req.header('x-auth-token'); 
-    }
-    
-    if (!token) {
-        return res.status(401).json({ msg: 'No token, authorization denied' });
-    }
+  // Check if no token
+  if (!authHeader) {
+    return res.status(401).json({
+      error: "No token, authorization denied"
+    });
+  }
 
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded; 
-        next();
-    } catch (err) {
-        if (err.name === 'TokenExpiredError') {
-             return res.status(401).json({ msg: 'Token expired' });
-        }
-        res.status(401).json({ msg: 'Token is not valid' });
-    }
+  try {
+    // Handle "Bearer token"
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : authHeader;
+
+    // Verify token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Attach user to request
+    req.user = decoded.user;
+
+    next();
+
+  } catch (err) {
+    return res.status(401).json({
+      error: "Token is not valid"
+    });
+  }
 };
