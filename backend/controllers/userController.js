@@ -67,10 +67,18 @@ const registerUser = async (req, res) => {
 
     await user.save();
 
+    // 🔐 Improved JWT payload
+    const payload = {
+      user: {
+        id: user.id,
+        role: user.role
+      }
+    };
+
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      payload,
       process.env.JWT_SECRET,
-      { expiresIn: "1d" }
+      { expiresIn: "1h" } // more secure expiry
     );
 
     return res.status(201).json({
@@ -117,10 +125,18 @@ const loginUser = async (req, res) => {
       });
     }
 
+    // 🔐 Improved JWT payload
+    const payload = {
+      user: {
+        id: user.id,
+        role: user.role
+      }
+    };
+
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      payload,
       process.env.JWT_SECRET,
-      { expiresIn: "1d" }
+      { expiresIn: "1h" } // more secure expiry
     );
 
     return res.status(200).json({
