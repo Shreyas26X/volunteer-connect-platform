@@ -1,16 +1,20 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const path = require('path');
-const session = require('express-session');
-const passport = require('passport');
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
-const User = require('./models/User');
-const jwt = require('jsonwebtoken');
 const cors = require('cors');
 require('dotenv').config();
 
 const app = express();
 
+// --- Check required environment variables ---
+const required = ['MONGO_URI', 'JWT_SECRET'];
+const missing = required.filter((key) => !process.env[key]);
+if (missing.length) {
+    console.error(`Missing environment variables: ${missing.join(', ')}. See backend/.env.example`);
+    process.exit(1);
+}
+
+// --- Database ---
 const connectDB = async () => {
     try {
         await mongoose.connect(process.env.MONGO_URI);
@@ -22,95 +26,38 @@ const connectDB = async () => {
 };
 connectDB();
 
-app.use(session({
-  secret: process.env.SESSION_SECRET, 
-  resave: false,
-  saveUninitialized: true,
-}));
-
-// --- FIX START: Allow localhost:3000 ---
-app.use(cors({
-    origin: [
-        'http://localhost:3000', // Allow your local React app
-        'https://11c2c4db-0063-45f4-bbf2-01be374e81f7-00-32bfzhvgecfyu.kirk.replit.dev/', 
-        'https://five-hotels-wash.loca.lt'
-    ],
-    credentials: true // Important for cookies/sessions if needed
-}));
-// --- FIX END ---
-
-app.use(passport.initialize());
-app.use(passport.session());
-
-/*// ... (Rest of your Passport strategy code remains the same) ...
-passport.use(new GoogleStrategy({
-  clientID: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-  callbackURL: process.env.GOOGLE_CALLBACK_URL || "http://localhost:5000/auth/google/callback",
-}, async (accessToken, refreshToken, profile, done) => {
-  try {
-    const email = profile.emails[0].value;
-    let user = await User.findOne({ email });
-
-    if (!user) {
-      user = new User({
-        name: profile.displayName,
-        email,
-        role: 'volunteer'
-      });
-      await user.save();
-    }
-    done(null, user);
-  } catch (err) {
-    done(err, null);
-  }
-}));*/
-
-passport.serializeUser((user, done) => done(null, user.id));
-passport.deserializeUser(async (id, done) => {
-  try {
-    const user = await User.findById(id);
-    done(null, user);
-  } catch (err) {
-    done(err, null);
-  }
-});
+// --- CORS ---
+// In production the React app is served by this same server, so CORS is only
+// needed for local development (React dev server on :3000) or extra origins
+// listed in CLIENT_URL (comma-separated).
+const allowedOrigins = ['http://localhost:3000'];
+if (process.env.CLIENT_URL) {
+    allowedOrigins.push(...process.env.CLIENT_URL.split(',').map((o) => o.trim()));
+}
+app.use(cors({ origin: allowedOrigins }));
 
 app.use(express.json());
 
-// Routes
+// --- API routes ---
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/events', require('./routes/eventRoutes'));
 app.use('/api/registrations', require('./routes/registrationRoutes'));
 app.use('/api/volunteers', require('./routes/volunteerRoutes'));
 app.use('/api/ngo', require('./routes/ngoRoutes'));
 
-// Serve Static Assets in Production
-if (process.env.NODE_ENV === 'production') { 
-    app.use(express.static(path.join(__dirname, '..', 'client', 'build')));
-    app.get('*', (req, res) => {
-        res.sendFile(path.resolve(__dirname, '..', 'client', 'build', 'index.html'));
+// Unknown API routes return JSON instead of the React page
+app.use('/api', (req, res) => res.status(404).json({ msg: 'API route not found' }));
+
+// --- Serve the React build in production ---
+if (process.env.NODE_ENV === 'production') {
+    const buildPath = path.join(__dirname, '..', 'frontend', 'build');
+    app.use(express.static(buildPath));
+    // Express 5 needs a named wildcard; send index.html for client-side routes
+    app.get('/{*splat}', (req, res) => {
+        res.sendFile(path.join(buildPath, 'index.html'));
     });
 }
-
-/*// ... (Passport Routes remain the same) ...
-app.get('/auth/google',
-  passport.authenticate('google', { scope: ['profile', 'email'] })
-);
-
-app.get('/auth/google/callback',
-  passport.authenticate('google', { failureRedirect: '/login', session: false }),
-  (req, res) => {
-    const user = req.user;
-    const token = jwt.sign(
-      { id: user._id, email: user.email, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '1h' }
-    );
-    // Ensure this redirects to localhost:3000 in development
-    res.redirect(`http://localhost:3000/social-login-success?token=${token}`);
-  }
-);*/
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

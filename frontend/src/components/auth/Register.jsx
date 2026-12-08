@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import GoogleAuth from './GoogleAuth'; 
-
 const Register = () => {
     const [formData, setFormData] = useState({
         name: '',
@@ -72,20 +70,7 @@ const Register = () => {
 
                 <div className="bg-white py-8 px-6 shadow-2xl rounded-xl sm:px-10">
                     
-                    {/* 1. GOOGLE SIGN-IN OPTION (Preserving existing component) */}
-                    <GoogleAuth />
                     
-                    {/* OR Separator (Modernized) */}
-                    <div className="relative my-6">
-                        <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                            <div className="w-full border-t border-gray-300"></div>
-                        </div>
-                        <div className="relative flex justify-center">
-                            <span className="px-3 bg-white text-sm font-medium text-gray-500">
-                                OR SIGN UP WITH EMAIL
-                            </span>
-                        </div>
-                    </div>
 
                     {/* 2. EMAIL/PASSWORD FORM */}
                     <form onSubmit={onSubmit} className="space-y-4">

@@ -4,44 +4,51 @@ VolunteerConnect is a web-based platform designed to streamline community engage
 
 It replaces manual coordination with an efficient, scalable, and user-friendly solution for managing volunteering activities.
 
+**🌐 Live demo:** _add your Render link here_
+
+| Role | Email | Password |
+|------|-------|----------|
+| NGO | `ngo@demo.com` | `demo1234` |
+| Volunteer | `volunteer@demo.com` | `demo1234` |
+
 ---
 
 ## 🚀 Features
 
 ### 👥 Role-Based System
 
-* Volunteers can browse and register for events
-* NGOs can create and manage events
-* Admins can monitor and manage platform activities
+* Volunteers can browse, filter and register for events
+* NGOs can create events and manage registered volunteers
 
 ### 📅 Event Management
 
-* Create, update, and manage volunteering events
-* Track volunteer registrations and participation
+* Create volunteering events with category, date, location and capacity
+* Track volunteer registrations, with capacity limits and duplicate-registration checks
 
 ### 📊 Volunteer Tracking
 
-* Maintain records of volunteer activity
-* Monitor attendance and participation history
+* NGOs verify attendance; volunteers earn points
+* Volunteer dashboard with upcoming events, history, metrics and recommendations
 
 ### 📜 Digital Certification
 
-* Generate certificates for completed events
-* Provides proof of volunteering experience
+* PDF certificates generated for verified attendance (optionally emailed)
+* Public certificate verification page using the certificate ID
 
 ### 🔐 Secure Authentication
 
-* JWT-based authentication system
-* Role-based access control
+* JWT-based authentication with bcrypt password hashing
+* Role-based access control (Volunteer / NGO)
 
 ---
 
 ## 🛠️ Tech Stack
 
-* **Frontend:** React.js / HTML / CSS / JavaScript
-* **Backend:** Node.js / Python
-* **Database:** MongoDB
-* **Authentication:** JWT (JSON Web Tokens)
+* **Frontend:** React, React Router, Tailwind CSS, Axios
+* **Backend:** Node.js, Express
+* **Database:** MongoDB (Mongoose)
+* **Authentication:** JWT (JSON Web Tokens), bcrypt
+* **Other:** PDFKit (certificates), Nodemailer (email)
 
 ---
 
@@ -49,9 +56,11 @@ It replaces manual coordination with an efficient, scalable, and user-friendly s
 
 ```
 volunteer-connect-platform/
-├── frontend/
-├── backend/
-├── screenshots/
+├── frontend/          # React app
+├── backend/           # Express API (models, routes, middleware)
+│   ├── seed.js        # creates demo accounts and sample events
+│   └── .env.example   # environment variables template
+├── package.json       # root scripts to build and run the whole app
 └── README.md
 
 ```
@@ -71,17 +80,45 @@ The system follows a modular architecture:
 
 ## ▶️ Working Flow
 
-1. User registers/login with a role (Volunteer / NGO / Admin)
+1. User registers/logs in with a role (Volunteer / NGO)
 2. Volunteers browse and register for events
 3. NGOs create and manage events
-4. Attendance is tracked by organizers
-5. Certificates are generated after event completion
+4. Organizers verify attendance
+5. Certificates are generated for verified attendance and can be verified publicly
+
+---
+
+## 💻 Run Locally
+
+Requirements: Node.js 18+ and a MongoDB database (local or a free MongoDB Atlas cluster).
+
+```bash
+# 1. Configure the backend
+cd backend
+cp .env.example .env      # then fill in MONGO_URI and JWT_SECRET
+npm install
+npm run seed              # optional: demo accounts + sample events
+npm run dev               # API on http://localhost:5000
+
+# 2. In a second terminal, start the frontend
+cd frontend
+npm install
+npm start                 # app on http://localhost:3000
+```
+
+## ☁️ Deployment
+
+The app deploys as a single web service: Express serves the API and the built React app.
+
+* **Build command:** `npm run build`
+* **Start command:** `npm start`
+* **Environment variables:** `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`
 
 ---
 
 ## 📸 Screenshots
 
-
+_Add screenshots of the event browser, NGO panel and volunteer dashboard here._
 
 ---
 
@@ -124,7 +161,9 @@ This project was developed collaboratively as part of a group mini-project.
 
 ## 🚀 Future Enhancements
 
-* AI-based event recommendations
+* Google sign-in
+* Admin panel for platform moderation
+* Smarter (AI-based) event recommendations
 * Mobile application support
 * Advanced analytics dashboard
 * Integration with CSR platforms

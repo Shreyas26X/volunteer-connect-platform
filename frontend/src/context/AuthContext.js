@@ -81,7 +81,7 @@ export const AuthProvider = ({ children }) => {
             setUser(userData);
             return userData;
         } else {
-            // Token from local storage or OAuth redirect needs profile fetching
+            // Token from local storage needs profile fetching
             const profile = await loadUserProfile(token);
             if (!profile) throw new Error("Failed to authenticate session.");
             return profile;
@@ -134,18 +134,12 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    // For handling the server-side OAuth redirect (/social-login-success)
-    const authenticateGoogleUser = async (token) => { 
-        return setAuthSession(token);
-    };
-
     const value = {
         user,
         loading,
         login,
         logout,
         register,
-        authenticateGoogleUser,
     };
 
     if (loading) {

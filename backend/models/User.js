@@ -3,7 +3,7 @@ const bcrypt = require('bcrypt');
 
 const UserSchema = new mongoose.Schema({
     name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String },
     role: { type: String, enum: ['volunteer', 'ngo', 'admin'], default: 'volunteer' },
     ngoName: { type: String, required: function() { return this.role === 'ngo'; } },
@@ -12,20 +12,11 @@ const UserSchema = new mongoose.Schema({
     date: { type: Date, default: Date.now }
 });
 
-UserSchema.pre('save', async function(next) {
-    // Check if password was modified AND if it exists (skip for Google Auth users)
-    if (!this.isModified('password') || !this.password) {
-        return next();
-    }
-    
-    // Hash the password
-    try {
-        const salt = await bcrypt.genSalt(10);
-        this.password = await bcrypt.hash(this.password, salt);
-        // Do NOT call next() here, as the promise implicitly handles it on resolve
-    } catch (err) {
-        return next(err); // Pass error to Mongoose to abort save
-    }
+// Hash the password whenever it is set or changed
+UserSchema.pre('save', async function () {
+    if (!this.isModified('password') || !this.password) return;
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
 });
 
 UserSchema.methods.matchPassword = async function (enteredPassword) {

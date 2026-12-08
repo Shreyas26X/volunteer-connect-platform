@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext'; // FIX: Correctly import the custom hook
-import GoogleAuth from './GoogleAuth'; 
-
 const Login = () => {
     const [formData, setFormData] = useState({
         email: '',
@@ -56,19 +54,12 @@ const Login = () => {
 
                 <div className="bg-white py-8 px-6 shadow-2xl rounded-xl sm:px-10 border-t-4 border-indigo-500">
                     
-                    {/* 1. GOOGLE SIGN-IN OPTION */}
-                    <GoogleAuth />
-                    
-                    {/* OR Separator */}
-                    <div className="relative my-6"> 
-                        <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                            <div className="w-full border-t border-gray-300"></div>
-                        </div>
-                        <div className="relative flex justify-center">
-                            <span className="px-3 bg-white text-sm font-medium text-gray-500">
-                                OR SIGN IN WITH EMAIL
-                            </span>
-                        </div>
+                    {/* Demo accounts for visitors */}
+                    <div className="mb-6 rounded-lg bg-indigo-50 border border-indigo-200 p-4 text-sm text-indigo-900">
+                        <p className="font-semibold mb-1">Just looking around? Try a demo account:</p>
+                        <p>NGO: <span className="font-mono">ngo@demo.com</span></p>
+                        <p>Volunteer: <span className="font-mono">volunteer@demo.com</span></p>
+                        <p>Password: <span className="font-mono">demo1234</span></p>
                     </div>
 
                     {/* 2. MANUAL EMAIL/PASSWORD FORM */}

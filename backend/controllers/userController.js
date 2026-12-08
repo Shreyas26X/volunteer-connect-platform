@@ -1,163 +1,138 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 
+// Sign a login token for a user
+const signToken = (user) =>
+  jwt.sign(
+    { user: { id: user.id, role: user.role } },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
+
+// User fields that are safe to send to the frontend
+const publicUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  ngoName: user.ngoName,
+  volunteerPoints: user.volunteerPoints,
+  badges: user.badges,
+  date: user.date,
+});
+
 // ----------------------
-// GET USER PROFILE
+// GET USER PROFILE  (GET /api/users/profile)
 // ----------------------
 const getUserProfile = async (req, res) => {
   try {
-    // Validation
-    if (!req.user || !req.user.id) {
-      return res.status(400).json({
-        error: "Invalid user request"
-      });
-    }
-
     const user = await User.findById(req.user.id).select("-password");
-
     if (!user) {
-      return res.status(404).json({
-        error: "User not found"
-      });
+      return res.status(404).json({ msg: "User not found" });
     }
-
-    return res.status(200).json({
-      success: true,
-      data: user
-    });
-
+    return res.json(user);
   } catch (err) {
     console.error("Profile fetch error:", err.message);
-
-    return res.status(500).json({
-      error: "Internal server error"
-    });
+    return res.status(500).json({ msg: "Internal server error" });
   }
 };
 
 // ----------------------
-// REGISTER USER
+// UPDATE USER PROFILE  (PUT /api/users/profile)
+// ----------------------
+const updateUserProfile = async (req, res) => {
+  const { name, ngoName } = req.body;
+
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ msg: "User not found" });
+    }
+
+    if (name !== undefined) {
+      if (!name.trim()) return res.status(400).json({ msg: "Name cannot be empty" });
+      user.name = name.trim();
+    }
+
+    if (user.role === "ngo" && ngoName !== undefined) {
+      if (!ngoName.trim()) return res.status(400).json({ msg: "Organization name cannot be empty" });
+      user.ngoName = ngoName.trim();
+    }
+
+    await user.save();
+    return res.json(publicUser(user));
+  } catch (err) {
+    console.error("Profile update error:", err.message);
+    return res.status(500).json({ msg: "Server error while updating profile" });
+  }
+};
+
+// ----------------------
+// REGISTER USER  (POST /api/users/register)
 // ----------------------
 const registerUser = async (req, res) => {
   const { name, email, password, role, ngoName } = req.body;
 
   try {
-    // Validation
     if (!name || !email || !password) {
-      return res.status(400).json({
-        error: "All fields are required"
-      });
+      return res.status(400).json({ msg: "Name, email and password are required" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ msg: "Password must be at least 6 characters" });
+    }
+    // Only volunteer and NGO accounts can sign up
+    const safeRole = role === "ngo" ? "ngo" : "volunteer";
+    if (safeRole === "ngo" && !ngoName) {
+      return res.status(400).json({ msg: "Organization name is required for NGO accounts" });
     }
 
-    let user = await User.findOne({ email });
-
-    if (user) {
-      return res.status(400).json({
-        error: "User already exists"
-      });
+    const normalizedEmail = email.trim().toLowerCase();
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(400).json({ msg: "User already exists" });
     }
 
-    user = new User({
+    const user = new User({
       name,
-      email,
+      email: normalizedEmail,
       password,
-      role: role || "volunteer",
-      ...(role === "ngo" && { ngoName })
+      role: safeRole,
+      ...(safeRole === "ngo" && { ngoName }),
     });
-
     await user.save();
 
-    // 🔐 Improved JWT payload
-    const payload = {
-      user: {
-        id: user.id,
-        role: user.role
-      }
-    };
-
-    const token = jwt.sign(
-      payload,
-      process.env.JWT_SECRET,
-      { expiresIn: "1h" } // more secure expiry
-    );
-
-    return res.status(201).json({
-      success: true,
-      token
-    });
-
+    return res.status(201).json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error("Register error:", err.message);
-
-    return res.status(500).json({
-      error: "Server error during registration"
-    });
+    return res.status(500).json({ msg: "Server error during registration" });
   }
 };
 
 // ----------------------
-// LOGIN USER
+// LOGIN USER  (POST /api/users/login)
 // ----------------------
 const loginUser = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // Validation
     if (!email || !password) {
-      return res.status(400).json({
-        error: "Email and password are required"
-      });
+      return res.status(400).json({ msg: "Email and password are required" });
     }
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(400).json({
-        error: "Invalid credentials"
-      });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user || !(await user.matchPassword(password))) {
+      return res.status(400).json({ msg: "Invalid credentials" });
     }
 
-    const isMatch = await user.matchPassword(password);
-
-    if (!isMatch) {
-      return res.status(400).json({
-        error: "Invalid credentials"
-      });
-    }
-
-    // 🔐 Improved JWT payload
-    const payload = {
-      user: {
-        id: user.id,
-        role: user.role
-      }
-    };
-
-    const token = jwt.sign(
-      payload,
-      process.env.JWT_SECRET,
-      { expiresIn: "1h" } // more secure expiry
-    );
-
-    return res.status(200).json({
-      success: true,
-      token
-    });
-
+    return res.json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error("Login error:", err.message);
-
-    return res.status(500).json({
-      error: "Server error during login"
-    });
+    return res.status(500).json({ msg: "Server error during login" });
   }
 };
 
-// ----------------------
-// EXPORTS
-// ----------------------
 module.exports = {
   getUserProfile,
+  updateUserProfile,
   registerUser,
-  loginUser
+  loginUser,
 };

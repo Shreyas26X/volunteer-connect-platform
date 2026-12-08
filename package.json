@@ -1,0 +1,14 @@
+{
+  "name": "volunteer-connect-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VolunteerConnect: connects volunteers with NGOs and events",
+  "scripts": {
+    "build": "npm install --prefix backend && npm install --prefix frontend --include=dev && npm run build --prefix frontend",
+    "start": "npm start --prefix backend",
+    "seed": "npm run seed --prefix backend"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -133,6 +133,12 @@ const generateCertificatePDF = (volunteer, event, ngoName, registrationId) => {
 };
 
 const sendCertificateEmail = async (volunteer, event, certificateData, ngoName) => {
+    // Email is optional: skip quietly when no credentials are configured
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        console.log('Email not configured; skipping certificate email.');
+        return;
+    }
+
     try {
         let certificateBuffer;
 

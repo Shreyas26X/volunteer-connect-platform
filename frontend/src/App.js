@@ -12,7 +12,6 @@ import VolunteerDashboard from './components/dashboard/VolunteerDashboard';
 import NGODashboard from './components/dashboard/NGODashboard';
 import ProfileSettings from './components/profile/ProfileSettings';
 import CertificateVerifier from './components/profile/CertificateVerifier';
-import SocialLoginSuccess from './components/auth/SocialLoginSuccess'; 
 
 
 function App() {
@@ -36,7 +35,6 @@ function App() {
                     <Route path="/" element={<EventBrowser />} /> 
                     <Route path="/events/:id" element={<EventDetails />} /> 
                     <Route path="/verify" element={<CertificateVerifier />} />
-                    <Route path="/social-login-success" element={<SocialLoginSuccess />} /> 
                     
                     {/* Private Routes (Protected by role) */}
                     <Route path="/settings" element={<PrivateRoute component={ProfileSettings} allowedRoles={['volunteer', 'ngo']} />} />

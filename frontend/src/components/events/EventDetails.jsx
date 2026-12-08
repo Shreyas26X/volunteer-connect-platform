@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 // Added Icons
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMapMarkerAlt, faCalendarAlt, faUsers, faTag, faBuilding } from '@fortawesome/free-solid-svg-icons';
+import { faMapMarkerAlt, faCalendarAlt, faUsers, faBuilding } from '@fortawesome/free-solid-svg-icons';
 
 const EventDetails = () => {
     const [event, setEvent] = useState(null);
