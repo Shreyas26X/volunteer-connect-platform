@@ -4,7 +4,7 @@ VolunteerConnect is a web-based platform designed to streamline community engage
 
 It replaces manual coordination with an efficient, scalable, and user-friendly solution for managing volunteering activities.
 
-**🌐 Live demo:** _add your Render link here_
+**🌐 Live demo:** _https://volunteerconnect-06zt.onrender.com/_
 
 | Role | Email | Password |
 |------|-------|----------|
